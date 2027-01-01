@@ -70,7 +70,15 @@
 
         var export = await DiagramSvgExporter.ExportAsync(example.Diagram, Services,
             new SvgExportOptions { FontFamily = "\"IBM Plex Sans\", Helvetica, Arial, sans-serif" });
-        await JS.InvokeVoidAsync("catalog.download", $"{_example!.Id}.svg", "image/svg+xml", export.Svg);
+        try
+        {
+            await JS.InvokeVoidAsync("catalog.download", $"{_example!.Id}.svg", "image/svg+xml", export.Svg);
+        }
+        catch (JSException e)
+        {
+            _exportNote = $"The download failed: {e.Message}";
+            return;
+        }
         _exportNote = export.HtmlModels.Count == 0
             ? null
             : $"{export.HtmlModels.Count} part(s) of this diagram are drawn as HTML and are not in the SVG: only SVG nodes, groups and labels export.";

@@ -10,7 +10,7 @@ Add Flow.Diagrams to a Blazor app, load its CSS and JavaScript, and draw a first
 | `Flow.Diagrams` | The Blazor side: [`BlazorDiagram`](xref:Flow.Diagrams.BlazorDiagram), [`DiagramCanvas`](xref:Flow.Diagrams.Components.DiagramCanvas) and the renderers, the default widgets, canvas widgets (grid, navigator, selection box), SVG export, and the CSS and JavaScript they need. Depends on `Flow.Diagrams.Core`. |
 | `Flow.Diagrams.Algorithms` | Helpers that rewrite a diagram. Today it holds one: [`LinksReconnectionAlgorithms`](xref:Flow.Diagrams.Algorithms.LinksReconnectionAlgorithms), which moves links to the closest ports. |
 
-All three target .NET 8, 9 and 10. A Blazor app needs only `Flow.Diagrams`; `Flow.Diagrams.Core` comes with it.
+All three target .NET 8, 9, 10 and 11. A Blazor app needs only `Flow.Diagrams`; `Flow.Diagrams.Core` comes with it.
 
 ```
 dotnet add package Flow.Diagrams

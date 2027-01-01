@@ -1,0 +1,1 @@
+- `UnobserveResizes` no longer throws `JSDisconnectedException` when the page is already gone.

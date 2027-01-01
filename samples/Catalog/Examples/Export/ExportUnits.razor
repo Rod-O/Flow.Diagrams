@@ -101,14 +101,13 @@
         Diagram.Links.Add(wire);
     }
 
-    private void Set(string? unit = null, int? margin = null, bool? whiteBackground = null, bool? embedCss = null)
+    private Task Set(string? unit = null, int? margin = null, bool? whiteBackground = null, bool? embedCss = null)
     {
         _unit = unit ?? _unit;
         _margin = margin ?? _margin;
         _whiteBackground = whiteBackground ?? _whiteBackground;
         _embedCss = embedCss ?? _embedCss;
-        if (_export != null)
-            _ = Export();
+        return _export != null ? Export() : Task.CompletedTask;
     }
 
     private async Task Export()
@@ -123,7 +122,6 @@
             Css = _embedCss ? LabelStyle : null,
         });
         #endregion
-        StateHasChanged();
     }
 
     private string Header()
