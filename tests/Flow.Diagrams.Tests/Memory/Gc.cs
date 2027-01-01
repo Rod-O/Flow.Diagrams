@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Flow.Diagrams.Tests.Memory;
 
 /// <summary>
@@ -7,19 +9,31 @@ namespace Flow.Diagrams.Tests.Memory;
 /// </summary>
 internal static class Gc
 {
-    public static bool IsCollected(WeakReference reference)
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    public static bool IsCollected(WeakReference reference) => IsCollected(reference, Stopwatch.StartNew());
+
+    /// <summary>The names of the references whose objects survive forced collections.</summary>
+    public static List<string> Uncollected(IEnumerable<(string Name, WeakReference Reference)> references)
     {
-        for (var attempt = 0; attempt < 5 && reference.IsAlive; attempt++)
+        var elapsed = Stopwatch.StartNew();
+        return references.Where(r => !IsCollected(r.Reference, elapsed)).Select(r => r.Name).ToList();
+    }
+
+    // bUnit can hold a disposed tree for a moment after Dispose returns, up to a second on a busy machine; a leak never goes away.
+    private static bool IsCollected(WeakReference reference, Stopwatch elapsed)
+    {
+        do
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
-        }
+            if (!reference.IsAlive)
+                return true;
 
-        return !reference.IsAlive;
+            Thread.Sleep(10);
+        } while (elapsed.Elapsed < Timeout);
+
+        return false;
     }
-
-    /// <summary>The names of the references whose objects survive forced collections.</summary>
-    public static List<string> Uncollected(IEnumerable<(string Name, WeakReference Reference)> references) =>
-        references.Where(r => !IsCollected(r.Reference)).Select(r => r.Name).ToList();
 }
