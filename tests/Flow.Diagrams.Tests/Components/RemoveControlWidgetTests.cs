@@ -15,11 +15,11 @@ public class RemoveControlWidgetTests
     public void OnAnSvgGroup_ShouldDrawTheButtonWithoutAnHtmlWrapper()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var group = new SvgGroupModel(Array.Empty<NodeModel>());
 
         // Act
-        var cut = ctx.RenderComponent<RemoveControlWidget>(p => p
+        var cut = ctx.Render<RemoveControlWidget>(p => p
             .Add(w => w.Control, new RemoveControl(0, 0))
             .Add(w => w.Model, group));
 
@@ -31,9 +31,9 @@ public class RemoveControlWidgetTests
     [Fact]
     public void OnAnHtmlNode_ShouldWrapTheButtonInAnSvgElement()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<RemoveControlWidget>(p => p
+        var cut = ctx.Render<RemoveControlWidget>(p => p
             .Add(w => w.Control, new RemoveControl(0, 0))
             .Add(w => w.Model, new NodeModel(Point.Zero)));
 

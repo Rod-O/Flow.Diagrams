@@ -50,7 +50,7 @@ public class CanvasLeakTests
     {
         using var ctx = CreateContext();
         var diagram = FullDiagram();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
 
         var references = RemoveRendered<NodeRenderer, NodeWidget>(cut, diagram,
             d => d.Nodes.First(n => n is not SvgNodeModel && n.Group == null), (d, m) => d.Nodes.Remove((NodeModel)m),
@@ -65,7 +65,7 @@ public class CanvasLeakTests
     {
         using var ctx = CreateContext();
         var diagram = FullDiagram();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
 
         var references = RemoveRendered<NodeRenderer, SvgNodeWidget>(cut, diagram,
             d => d.Nodes.OfType<SvgNodeModel>().First(), (d, m) => d.Nodes.Remove((NodeModel)m),
@@ -79,7 +79,7 @@ public class CanvasLeakTests
     {
         using var ctx = CreateContext();
         var diagram = FullDiagram();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
 
         var references = RemoveRendered<LinkRenderer, LinkWidget>(cut, diagram,
             d => d.Links.First(l => l.Labels.Count > 0), (d, m) => d.Links.Remove((BaseLinkModel)m),
@@ -93,7 +93,7 @@ public class CanvasLeakTests
     {
         using var ctx = CreateContext();
         var diagram = FullDiagram();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
 
         var references = RemoveRendered<GroupRenderer, DefaultGroupWidget>(cut, diagram,
             d => d.Groups.First(), (d, m) => d.Groups.Delete((GroupModel)m),
@@ -119,7 +119,7 @@ public class CanvasLeakTests
     private static List<(string, WeakReference)> RenderNodeWithoutCanvasThenDispose(BlazorDiagram diagram)
     {
         var ctx = CreateContext();
-        var cut = ctx.RenderComponent<NodeRenderer>(p => p
+        var cut = ctx.Render<NodeRenderer>(p => p
             .Add(r => r.Node, diagram.Nodes[0])
             .AddCascadingValue(diagram));
         var references = cut.FindComponents<PortRenderer>()
@@ -133,7 +133,7 @@ public class CanvasLeakTests
     private static List<(string, WeakReference)> RenderThenDispose(BlazorDiagram diagram)
     {
         var ctx = CreateContext();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
         var references = Instances(cut);
         references.Select(r => r.Item1).Distinct().Should().HaveCount(17, "every component type should be drawn");
         ctx.Dispose();
@@ -145,7 +145,7 @@ public class CanvasLeakTests
     {
         var ctx = CreateContext();
         var diagram = FullDiagram();
-        var cut = ctx.RenderComponent<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
+        var cut = ctx.Render<CanvasHost>(p => p.Add(h => h.Diagram, diagram));
         var references = Instances(cut);
         references.Add(("diagram", new WeakReference(diagram)));
         references.AddRange(diagram.Nodes.Concat(diagram.Groups).Select(n => ("node", new WeakReference(n))));
@@ -224,9 +224,9 @@ public class CanvasLeakTests
         return references;
     }
 
-    private static TestContext CreateContext()
+    private static BunitContext CreateContext()
     {
-        var ctx = new TestContext();
+        var ctx = new BunitContext();
         ctx.Services.AddSingleton<IJSRuntime>(new InertJSRuntime());
         return ctx;
     }

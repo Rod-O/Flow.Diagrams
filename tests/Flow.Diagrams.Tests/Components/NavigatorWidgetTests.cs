@@ -13,10 +13,10 @@ public class NavigatorWidgetTests
     public void WithoutWidthAndHeight_ShouldRenderAFiniteViewBox()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Nodes.Add(new NodeModel(new Point(10, 10)) { Size = new Size(50, 50) });
-        var cut = ctx.RenderComponent<NavigatorWidget>(parameters => parameters.AddCascadingValue(diagram));
+        var cut = ctx.Render<NavigatorWidget>(parameters => parameters.AddCascadingValue(diagram));
 
         // Act
         cut.InvokeAsync(() => diagram.SetContainer(new Rectangle(0, 0, 800, 600)));
@@ -30,10 +30,10 @@ public class NavigatorWidgetTests
     [Fact]
     public void WithAZeroWidth_ShouldNotProduceANonFiniteViewBox()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Nodes.Add(new NodeModel(new Point(10, 10)) { Size = new Size(50, 50) });
-        var cut = ctx.RenderComponent<NavigatorWidget>(parameters => parameters
+        var cut = ctx.Render<NavigatorWidget>(parameters => parameters
             .Add(n => n.Width, 0)
             .Add(n => n.Height, 0)
             .AddCascadingValue(diagram));
@@ -47,10 +47,10 @@ public class NavigatorWidgetTests
     [Fact]
     public void Nodes_ShouldBeDrawnAsRectsWithTheirPosition()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Nodes.Add(new NodeModel(new Point(10, 20)) { Size = new Size(50, 40) });
-        var cut = ctx.RenderComponent<NavigatorWidget>(parameters => parameters
+        var cut = ctx.Render<NavigatorWidget>(parameters => parameters
             .Add(n => n.Width, 200)
             .Add(n => n.Height, 100)
             .AddCascadingValue(diagram));
@@ -68,13 +68,13 @@ public class NavigatorWidgetTests
     public void WhenTheCanvasIsAlreadyMeasured_ShouldDrawTheMiniatureOnItsFirstRender()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.SetContainer(new Rectangle(0, 0, 800, 600));
         diagram.Nodes.Add(new NodeModel(new Point(10, 20)) { Size = new Size(50, 40) });
 
         // Act
-        var cut = ctx.RenderComponent<NavigatorWidget>(parameters => parameters.AddCascadingValue(diagram));
+        var cut = ctx.Render<NavigatorWidget>(parameters => parameters.AddCascadingValue(diagram));
 
         // Assert
         cut.Find("svg").GetAttribute("viewBox").Should().NotBe("0 0 0 0");

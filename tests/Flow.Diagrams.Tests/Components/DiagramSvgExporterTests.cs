@@ -19,7 +19,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldDrawSvgNodesAndLinksInAStandaloneDocument()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         var a = diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
         var b = diagram.Nodes.Add(new SvgNodeModel(new Point(300, 0)) { Size = new Size(100, 60) });
@@ -43,7 +43,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldIncludeModelsHiddenOnlyByVirtualization_AndHideThemAgainAfterwards()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram(new BlazorDiagramOptions { Virtualization = { Enabled = true } });
         diagram.SetContainer(new Rectangle(0, 0, 500, 500));
         diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
@@ -66,7 +66,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldLeaveOutAndReportHtmlNodes()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
         var html = diagram.Nodes.Add(new NodeModel(new Point(300, 0)) { Size = new Size(100, 60) });
@@ -83,7 +83,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldReportHtmlLabels_UnlessLabelsAreSvg()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         var a = diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
         var b = diagram.Nodes.Add(new SvgNodeModel(new Point(300, 0)) { Size = new Size(100, 60) });
@@ -111,7 +111,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldSetTheFontFamilyOnTheRoot_UnlessItIsNull()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
 
@@ -130,7 +130,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldFrameProtrudingPortsAndLabelsOutsideTheNodes()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Options.Links.SvgLabels = true;
         var a = diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
@@ -161,7 +161,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldFrameLinkStrokesAndMarkers()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Links.Add(new LinkModel(new PositionAnchor(new Point(0, 0)), new PositionAnchor(new Point(200, 0)))
         {
@@ -185,7 +185,7 @@ public class DiagramSvgExporterTests
     public async Task ExportAsync_ShouldNotCallTheJSRuntime()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var a = diagram.Nodes.Add(new SvgNodeModel(new Point(0, 0)) { Size = new Size(100, 60) });

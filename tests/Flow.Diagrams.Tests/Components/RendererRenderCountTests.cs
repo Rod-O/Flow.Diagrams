@@ -17,7 +17,7 @@ public class RendererRenderCountTests
     public void AnUnrelatedCanvasRefreshAfterMount_ShouldNotRenderAnyElement()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.JSInterop.Setup<Rectangle>("FlowDiagrams.getBoundingClientRect", _ => true).SetResult(new Rectangle(0, 0, 800, 600));
         var diagram = new BlazorDiagram();
@@ -28,7 +28,7 @@ public class RendererRenderCountTests
         var link = diagram.Links.Add(new LinkModel(a.AddPort(PortAlignment.Right), b.AddPort(PortAlignment.Left)));
         link.Vertices.Add(new LinkVertexModel(link, new Point(200, 100)));
         diagram.Groups.Group(c, d);
-        var cut = ctx.RenderComponent<DiagramCanvas>(p => p.Add(n => n.BlazorDiagram, diagram));
+        var cut = ctx.Render<DiagramCanvas>(p => p.Add(n => n.BlazorDiagram, diagram));
         var before = RenderCounts(cut);
 
         // Act
@@ -42,11 +42,11 @@ public class RendererRenderCountTests
     public void NodeRenderer_OnResize_ShouldRaiseTheNodeOnceAndNotRaiseDiagramChanged()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var node = diagram.Nodes.Add(new NodeModel(new Point(0, 0)));
-        var cut = ctx.RenderComponent<NodeRenderer>(p => p.Add(n => n.Node, node).AddCascadingValue(diagram));
+        var cut = ctx.Render<NodeRenderer>(p => p.Add(n => n.Node, node).AddCascadingValue(diagram));
         var nodeRaised = 0;
         var diagramRaised = 0;
         node.Changed += (_, _) => nodeRaised++;
@@ -64,13 +64,13 @@ public class RendererRenderCountTests
     public void GroupRenderer_ShouldNotRenderAgain_WhenItsParentRendersWithTheSameGroup()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var group = diagram.Groups.Group(
             diagram.Nodes.Add(new NodeModel(new Point(0, 0)) { Size = new Size(50, 50) }),
             diagram.Nodes.Add(new NodeModel(new Point(100, 0)) { Size = new Size(50, 50) }));
-        var cut = ctx.RenderComponent<GroupRenderer>(p => p.Add(n => n.Group, group).AddCascadingValue(diagram));
+        var cut = ctx.Render<GroupRenderer>(p => p.Add(n => n.Group, group).AddCascadingValue(diagram));
 
         // Act
         cut.Render();
@@ -83,11 +83,11 @@ public class RendererRenderCountTests
     public void PortRenderer_ShouldNotRenderAgain_WhenItsParentRendersWithTheSamePort()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var port = diagram.Nodes.Add(new NodeModel(new Point(0, 0)) { Size = new Size(50, 50) }).AddPort(PortAlignment.Left);
-        var cut = ctx.RenderComponent<PortRenderer>(p => p.Add(n => n.Port, port).AddCascadingValue(diagram));
+        var cut = ctx.Render<PortRenderer>(p => p.Add(n => n.Port, port).AddCascadingValue(diagram));
 
         // Act
         cut.Render();
@@ -100,7 +100,7 @@ public class RendererRenderCountTests
     public void ControlsLayerRenderer_ShouldNotRenderAgain_AfterTwoChangesWhileARenderWasQueued()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var node = diagram.Nodes.Add(new NodeModel(new Point(0, 0)) { Size = new Size(50, 50) });

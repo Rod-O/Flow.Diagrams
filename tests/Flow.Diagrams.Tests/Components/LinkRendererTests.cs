@@ -16,14 +16,14 @@ public class LinkRendererTests
     public void ShouldDrawHalosBeforeTheLink()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Options.Links.HaloColor = "#fafafa";
         var link = new LinkModel(new NodeModel(), new NodeModel());
         link.SetHalos(new[] { new LinkHalo(new Point(250, 27), new Point(250, 33.5), 6) });
 
         // Act
-        var cut = ctx.RenderComponent<LinkRenderer>(parameters => parameters
+        var cut = ctx.Render<LinkRenderer>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 
@@ -39,12 +39,12 @@ public class LinkRendererTests
     public void ALinkTypeThatIsNotALinkModelAndHasNoWidget_ShouldFailNamingTheMissingRegistration()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         var link = new BareLink(new NodeModel(), new NodeModel());
 
         // Act
-        var render = () => ctx.RenderComponent<LinkRenderer>(parameters => parameters
+        var render = () => ctx.Render<LinkRenderer>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 
