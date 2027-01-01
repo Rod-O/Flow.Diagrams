@@ -158,14 +158,15 @@ public class PortRenderer : ComponentBase, IDisposable
         var pan = BlazorDiagram.Pan;
         var rect = await JSRuntime.GetBoundingClientRect(_element);
 
-        // Initialized first: the marks of the setters below must not start another measurement.
-        Port.Initialized = true;
         _updatingDimensions = false;
         var changedMeanwhile = _shouldRefreshPort;
         _shouldRefreshPort = false;
 
         using (Port.Suspend())
         {
+            // Initialized first: the marks of the setters below must not start another measurement.
+            Port.Initialized = true;
+
             if (changedMeanwhile)
                 Port.MarkChanged(ModelChanges.Appearance);
 
