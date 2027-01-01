@@ -59,8 +59,8 @@ public class GroupModel : NodeModel
     public bool AllowChildDrag { get; }
 
     /// <summary>
-    /// Adds <paramref name="child"/>, sets its <see cref="NodeModel.Group"/>, and resizes the group when the children
-    /// can be measured.
+    /// Adds <paramref name="child"/>, sets its <see cref="NodeModel.Group"/>, redraws the group, and resizes it when the
+    /// children can be measured.
     /// </summary>
     public void AddChild(NodeModel child)
     {
@@ -70,10 +70,10 @@ public class GroupModel : NodeModel
         child.Moving += OnNodeChanged;
         child.OrderChanged += OnChildOrderChanged;
 
-        UpdateDimensions();
+        RedrawChildren();
     }
 
-    /// <summary>Removes <paramref name="child"/> and resizes the group; does nothing if it is not a child.</summary>
+    /// <summary>Removes <paramref name="child"/>, redraws the group and resizes it; does nothing if it is not a child.</summary>
     public void RemoveChild(NodeModel child)
     {
         if (!_children.Remove(child))
@@ -84,7 +84,7 @@ public class GroupModel : NodeModel
         child.Moving -= OnNodeChanged;
         child.OrderChanged -= OnChildOrderChanged;
 
-        UpdateDimensions();
+        RedrawChildren();
     }
 
     /// <summary>
@@ -148,6 +148,16 @@ public class GroupModel : NodeModel
 
     // Children are drawn inside the group's element in their drawing order, so the group redraws when it changes.
     private void OnChildOrderChanged(SelectableModel _) => MarkChanged(ModelChanges.Appearance);
+
+    // The group draws its children, so it redraws even when its bounds stay the same.
+    private void RedrawChildren()
+    {
+        using (Suspend())
+        {
+            MarkChanged(ModelChanges.Appearance);
+            UpdateDimensions();
+        }
+    }
 
     private void OnNodeChanged(NodeModel node) => UpdateDimensions();
 

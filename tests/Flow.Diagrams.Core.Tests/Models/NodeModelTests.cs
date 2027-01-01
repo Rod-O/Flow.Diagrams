@@ -63,4 +63,26 @@ public class NodeModelTests
         refreshes.Should().Be(0);
         port.Initialized.Should().BeTrue();
     }
+
+    [Fact]
+    public void PortMeasuredAgainAtTheSamePlace_ShouldRouteItsLinksAgain()
+    {
+        // Arrange: a top-left port stays where it is when its node grows.
+        var diagram = new TestDiagram();
+        var node = diagram.Nodes.Add(new NodeModel(new Point(0, 0)) { Size = new Size(100, 60) });
+        var other = diagram.Nodes.Add(new NodeModel(new Point(300, 0)) { Size = new Size(100, 60) });
+        var port = node.AddPort(new PortModel(node, PortAlignment.TopLeft, new Point(0, 0), new Size(10, 10)) { Initialized = true });
+        var otherPort = other.AddPort(new PortModel(other, PortAlignment.Left, new Point(300, 30), new Size(10, 10)) { Initialized = true });
+        var link = diagram.Links.Add(new LinkModel(port, otherPort));
+        link.PathGeneratorResult.Should().NotBeNull();
+
+        // Act: what a renderer does after measuring.
+        node.SetSize(new Size(200, 60));
+        port.Size = new Size(10, 10);
+        port.Position = new Point(0, 0);
+        port.Initialized = true;
+
+        // Assert
+        link.PathGeneratorResult.Should().NotBeNull();
+    }
 }

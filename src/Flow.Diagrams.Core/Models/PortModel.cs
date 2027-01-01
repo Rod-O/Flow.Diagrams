@@ -15,6 +15,7 @@ public class PortModel : Model, IHasBounds, IHasShape, ILinkable
     private readonly List<BaseLinkModel> _links = new(4);
     private Point _position;
     private Size _size;
+    private bool _initialized;
 
     /// <summary>
     /// Creates a port of <paramref name="parent"/> on the given side. <paramref name="position"/> and <paramref
@@ -81,9 +82,22 @@ public class PortModel : Model, IHasBounds, IHasShape, ILinkable
     public IReadOnlyList<BaseLinkModel> Links => _links;
     /// <summary>
     /// If set to false, the renderer measures the port again the next time it is marked as changed, and updates its
-    /// position and size.
+    /// position and size. A link has no end on the port until then, so setting it to true routes the port's links again,
+    /// even when the port is where it was.
     /// </summary>
-    public bool Initialized { get; set; }
+    public bool Initialized
+    {
+        get => _initialized;
+        set
+        {
+            if (_initialized == value)
+                return;
+
+            _initialized = value;
+            if (value)
+                MarkChanged(ModelChanges.Geometry);
+        }
+    }
 
     /// <summary>Refreshes the port, then its links.</summary>
     [Obsolete("Changes are tracked: setting a property redraws what depends on it. Call Refresh() for state the diagram cannot see.")]
