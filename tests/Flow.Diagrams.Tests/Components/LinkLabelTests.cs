@@ -14,13 +14,13 @@ public class LinkLabelTests
     public void SvgLabels_ShouldDrawTextInAGroupInsteadOfAForeignObject()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.Options.Links.SvgLabels = true;
         var link = LabelledLink(diagram);
 
         // Act
-        var cut = ctx.RenderComponent<LinkLabelRenderer>(parameters => parameters
+        var cut = ctx.Render<LinkLabelRenderer>(parameters => parameters
             .Add(n => n.Label, link.Labels[0])
             .Add(n => n.Path, link.PathGeneratorResult!.FullPath)
             .AddCascadingValue(diagram));
@@ -36,7 +36,7 @@ public class LinkLabelTests
     public void LabelsOnTop_ShouldDrawLabelsAfterEveryLinkAndNotInsideTheirLink()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.JSInterop.Setup<Rectangle>("FlowDiagrams.getBoundingClientRect", _ => true).SetResult(new Rectangle(0, 0, 800, 600));
         var diagram = new BlazorDiagram();
@@ -45,7 +45,7 @@ public class LinkLabelTests
         var link = LabelledLink(diagram);
 
         // Act
-        var cut = ctx.RenderComponent<DiagramCanvas>(p => p.Add(n => n.BlazorDiagram, diagram));
+        var cut = ctx.Render<DiagramCanvas>(p => p.Add(n => n.BlazorDiagram, diagram));
 
         // Assert
         cut.FindAll("g.diagram-link g.diagram-link-label").Should().BeEmpty();

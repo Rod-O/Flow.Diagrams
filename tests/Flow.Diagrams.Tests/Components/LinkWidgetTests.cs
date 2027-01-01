@@ -15,12 +15,12 @@ public class LinkWidgetTests
     public void RouterThatIgnoresVertices_ShouldDrawNoVertexHandles()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         var link = LinkWithAVertex(diagram, new OrthogonalRouter());
 
         // Act
-        var cut = ctx.RenderComponent<LinkWidget>(parameters => parameters
+        var cut = ctx.Render<LinkWidget>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 
@@ -32,12 +32,12 @@ public class LinkWidgetTests
     public void RouterThatFollowsVertices_ShouldDrawTheVertexHandles()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         var link = LinkWithAVertex(diagram, new NormalRouter());
 
         // Act
-        var cut = ctx.RenderComponent<LinkWidget>(parameters => parameters
+        var cut = ctx.Render<LinkWidget>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 
@@ -49,12 +49,12 @@ public class LinkWidgetTests
     public void SegmentableLinkWithARouterThatIgnoresVertices_ShouldNotCreateAVertexOnPointerDown()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.SetContainer(new Rectangle(0, 0, 1000, 1000));
         var link = LinkWithAVertex(diagram, new OrthogonalRouter());
         link.Segmentable = true;
-        var cut = ctx.RenderComponent<LinkWidget>(parameters => parameters
+        var cut = ctx.Render<LinkWidget>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 
@@ -69,14 +69,14 @@ public class LinkWidgetTests
     public void SegmentableLinkWithARouterThatFollowsVertices_ShouldRaiseVertexAddedOnPointerDown()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var diagram = new BlazorDiagram();
         diagram.SetContainer(new Rectangle(0, 0, 1000, 1000));
         var link = LinkWithAVertex(diagram, new NormalRouter());
         link.Segmentable = true;
         LinkVertexModel? added = null;
         link.VertexAdded += (_, vertex) => added = vertex;
-        var cut = ctx.RenderComponent<LinkWidget>(parameters => parameters
+        var cut = ctx.Render<LinkWidget>(parameters => parameters
             .Add(n => n.Link, link)
             .AddCascadingValue(diagram));
 

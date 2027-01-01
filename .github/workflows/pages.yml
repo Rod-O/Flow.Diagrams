@@ -26,7 +26,7 @@ jobs:
         run: dotnet publish samples/Catalog -c Release -o out
       - name: Build the API reference into /reference
         run: |
-          dotnet tool install -g docfx --version 2.78.4
+          dotnet tool install -g docfx --version 2.82.0
           apidocs/build.sh
           cp -R apidocs/_site out/wwwroot/reference
       - name: Serve under /Flow.Diagrams/

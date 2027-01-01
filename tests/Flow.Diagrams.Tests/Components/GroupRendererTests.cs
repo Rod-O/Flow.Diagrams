@@ -13,7 +13,7 @@ public class GroupRendererTests
     public void Children_ShouldBeDrawnInTheirLayerAndOrder()
     {
         // Arrange: the group lists a first, but b is in a higher layer and c is ordered before a.
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var (group, a, b, c) = GroupOfThree(diagram);
@@ -21,7 +21,7 @@ public class GroupRendererTests
         c.Order = a.Order - 1;
 
         // Act
-        var cut = ctx.RenderComponent<GroupRenderer>(parameters => parameters
+        var cut = ctx.Render<GroupRenderer>(parameters => parameters
             .Add(n => n.Group, group)
             .AddCascadingValue(diagram));
 
@@ -33,11 +33,11 @@ public class GroupRendererTests
     public void SendingAChildToFront_ShouldRedrawTheGroupInTheNewOrder()
     {
         // Arrange
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var diagram = new BlazorDiagram();
         var (group, a, b, c) = GroupOfThree(diagram);
-        var cut = ctx.RenderComponent<GroupRenderer>(parameters => parameters
+        var cut = ctx.Render<GroupRenderer>(parameters => parameters
             .Add(n => n.Group, group)
             .AddCascadingValue(diagram));
 
