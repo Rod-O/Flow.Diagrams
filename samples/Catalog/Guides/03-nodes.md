@@ -68,6 +68,7 @@ A node and its ports mark their changes as follows; a group is a node and marks 
 | `NodeModel.Title` | Appearance |
 | `NodeModel.Size` (still raises `SizeChanged`) | Geometry |
 | `PortModel.Position`, `PortModel.Size` | Geometry |
+| `GroupModel.AddChild`, `GroupModel.RemoveChild` | Appearance, and Geometry when the bounds change |
 
 `NodeModel.RefreshAll` and `RefreshLinks` are obsolete: the marks above replace them.
 

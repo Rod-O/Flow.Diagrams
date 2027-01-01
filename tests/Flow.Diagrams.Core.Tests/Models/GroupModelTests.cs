@@ -102,6 +102,118 @@ public class GroupModelTests
         port.Position.Should().Be(new Point(115, 150));
     }
 
+    [Theory]
+    [InlineData(120, 120)] // Inside the other children: the group keeps its bounds.
+    [InlineData(400, 400)]
+    public void AddChild_ShouldRaiseChangedOnce_WhetherOrNotTheBoundsChange(double x, double y)
+    {
+        // Arrange
+        var (diagram, group) = GroupOfTwo();
+        var child = diagram.Nodes.Add(Node(x, y, 20, 20));
+        var raised = 0;
+        group.Changed += (_, _) => raised++;
+
+        // Act
+        group.AddChild(child);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    [Fact]
+    public void AddChild_NotMeasuredYet_ShouldRaiseChangedOnce()
+    {
+        // Arrange: only the group draws its children, so nothing would ever measure this one.
+        var (diagram, group) = GroupOfTwo();
+        var child = diagram.Nodes.Add(new NodeModel(new Point(120, 120)));
+        var raised = 0;
+        group.Changed += (_, _) => raised++;
+
+        // Act
+        group.AddChild(child);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(120, 120)]
+    [InlineData(400, 400)]
+    public void RemoveChild_ShouldRaiseChangedOnce_WhetherOrNotTheBoundsChange(double x, double y)
+    {
+        // Arrange
+        var (diagram, group) = GroupOfTwo();
+        var child = diagram.Nodes.Add(Node(x, y, 20, 20));
+        group.AddChild(child);
+        var raised = 0;
+        group.Changed += (_, _) => raised++;
+
+        // Act
+        group.RemoveChild(child);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    [Fact]
+    public void RemovingAChildFromTheDiagram_ShouldRaiseChangedOnce()
+    {
+        // Arrange
+        var (diagram, group) = GroupOfTwo();
+        var child = diagram.Nodes.Add(Node(120, 120, 20, 20));
+        group.AddChild(child);
+        var raised = 0;
+        group.Changed += (_, _) => raised++;
+
+        // Act
+        diagram.Nodes.Remove(child);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    [Fact]
+    public void RemovingTheLastChild_ShouldRaiseChangedOnce()
+    {
+        // Arrange: an empty group keeps its last bounds.
+        var diagram = new TestDiagram();
+        var child = diagram.Nodes.Add(Node(100, 100, 50, 50));
+        var group = diagram.Groups.Add(new GroupModel(new[] { child }));
+        var raised = 0;
+        group.Changed += (_, _) => raised++;
+
+        // Act
+        group.RemoveChild(child);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    [Fact]
+    public void RemovingANestedGroup_ShouldRaiseTheOuterGroupOnce()
+    {
+        // Arrange
+        var (diagram, outer) = GroupOfTwo();
+        var inner = diagram.Groups.Add(new GroupModel(new[] { diagram.Nodes.Add(Node(140, 140, 10, 10)) }, padding: 5));
+        outer.AddChild(inner);
+        var raised = 0;
+        outer.Changed += (_, _) => raised++;
+
+        // Act
+        diagram.Groups.Remove(inner);
+
+        // Assert
+        raised.Should().Be(1);
+    }
+
+    private static (TestDiagram, GroupModel) GroupOfTwo()
+    {
+        var diagram = new TestDiagram();
+        var children = new[] { Node(100, 100, 20, 20), Node(200, 200, 20, 20) };
+        diagram.Nodes.Add(children);
+        return (diagram, diagram.Groups.Add(new GroupModel(children)));
+    }
+
     private sealed class CentredChildrenGroup : GroupModel
     {
         private readonly double _extent;
