@@ -24,6 +24,7 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
       - name: Build
         run: dotnet build Flow.Diagrams.sln -c Release -warnaserror
       - name: Test Flow.Diagrams.Core.Tests
@@ -39,7 +40,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Fail on vulnerable or unscannable packages
         run: |
           dotnet restore Flow.Diagrams.sln

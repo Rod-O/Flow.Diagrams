@@ -12,7 +12,15 @@ public static class JSRuntimeExtensions
     /// <summary>The element's bounding box in screen pixels, relative to the viewport; it is not divided by the diagram's zoom.</summary>
     public static async Task<Rectangle> GetBoundingClientRect(this IJSRuntime jsRuntime, ElementReference element)
     {
-        return await jsRuntime.InvokeAsync<Rectangle>("FlowDiagrams.getBoundingClientRect", element);
+        try
+        {
+            return await jsRuntime.InvokeAsync<Rectangle>("FlowDiagrams.getBoundingClientRect", element);
+        }
+        catch (JSDisconnectedException)
+        {
+            // There is no rectangle to return: the components that measure handle the disconnect.
+            throw;
+        }
     }
 
     /// <summary>
@@ -32,9 +40,16 @@ public static class JSRuntimeExtensions
         }
     }
 
-    /// <summary>Stops the resize observer started by <see cref="ObserveResizes{T}"/> for <paramref name="element"/>.</summary>
+    /// <summary>Stops the resize observer started by <see cref="ObserveResizes{T}"/> for <paramref name="element"/>. A disconnected page is ignored.</summary>
     public static async Task UnobserveResizes(this IJSRuntime jsRuntime, ElementReference element)
     {
-        await jsRuntime.InvokeVoidAsync("FlowDiagrams.unobserve", element, element.Id);
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("FlowDiagrams.unobserve", element, element.Id);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone and its observer with it.
+        }
     }
 }
