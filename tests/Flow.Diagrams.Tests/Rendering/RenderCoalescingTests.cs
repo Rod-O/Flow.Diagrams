@@ -3,6 +3,7 @@ using Bunit;
 using Flow.Diagrams.Components;
 using Flow.Diagrams.Components.Rendering;
 using Flow.Diagrams.Components.Renderers;
+using Flow.Diagrams.Components.Widgets;
 using Flow.Diagrams.Core.Geometry;
 using Flow.Diagrams.Core.Models;
 using Flow.Diagrams.Tests.Memory;
@@ -100,6 +101,49 @@ public class RenderCoalescingTests
 
         // Assert
         batches.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task NavigatorWidget_ShouldComputeItsViewOnce_WhenABatchMovesManyNodes()
+    {
+        // Arrange
+        var (diagram, nodes) = Grid();
+        using var renderer = new CountingRenderer();
+        await renderer.Mount(diagram);
+        var navigator = renderer.Created<NavigatorWidget>().Single();
+        var before = navigator.ViewUpdates;
+
+        // Act
+        await renderer.CountBatches(() => diagram.Batch(() =>
+        {
+            foreach (var node in nodes.Take(20))
+                node.SetPosition(node.Position.X + 7, node.Position.Y);
+        }));
+
+        // Assert
+        (navigator.ViewUpdates - before).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task NavigatorWidget_ShouldComputeItsViewOnce_WhenAnInputEventMovesManyNodes()
+    {
+        // Arrange
+        var (diagram, nodes) = Grid();
+        diagram.PointerMove += (_, _) =>
+        {
+            foreach (var node in nodes.Take(20))
+                node.SetPosition(node.Position.X + 7, node.Position.Y);
+        };
+        using var renderer = new CountingRenderer();
+        await renderer.Mount(diagram);
+        var navigator = renderer.Created<NavigatorWidget>().Single();
+        var before = navigator.ViewUpdates;
+
+        // Act
+        await renderer.CountBatches(() => diagram.TriggerPointerMove(null, Pointer()));
+
+        // Assert
+        (navigator.ViewUpdates - before).Should().Be(1);
     }
 
     [Fact]
