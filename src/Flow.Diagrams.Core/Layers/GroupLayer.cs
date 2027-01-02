@@ -45,6 +45,12 @@ public class GroupLayer : BaseLayer<GroupModel>
         });
     }
 
+    /// <inheritdoc />
+    protected override void OnItemAdded(GroupModel group) => group.MembershipChanged += RedrawDiagram;
+
+    // An empty batch refreshes once, and leaves it to the enclosing batch or input event when there is one.
+    private void RedrawDiagram() => Diagram.Batch(static () => { });
+
     /// <summary>
     /// Also removes the links attached to the group and its ports, releases its children (they stay in the diagram),
     /// detaches the group from its own parent group and removes its controls.
@@ -53,6 +59,7 @@ public class GroupLayer : BaseLayer<GroupModel>
     {
         Diagram.Links.Remove(group.PortLinks.ToArray());
         Diagram.Links.Remove(group.Links.ToArray());
+        group.MembershipChanged -= RedrawDiagram;
         group.Ungroup();
         group.Group?.RemoveChild(group);
         Diagram.Controls.RemoveFor(group);
