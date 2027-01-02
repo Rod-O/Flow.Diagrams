@@ -26,6 +26,8 @@ An input event (`Diagram.Trigger*`, which the canvas calls for every pointer, ke
 
 If the action throws, `Batch` still restores refreshes and flushes once (whatever the action changed before throwing is drawn), then lets the exception propagate. Setting `SuspendRefresh` by hand gives none of that: clear it in a `finally`.
 
+One `Batch`, one input event or one change outside both reaches the browser as one render batch per canvas, also when it comes from a service, a timer or a JavaScript callback. Separate changes outside a batch still render once each, so 50 property sets from a service are 50 renders unless you wrap them. A component of your own that calls `StateHasChanged` from a model event renders in its own batch, and so does each port or node measurement the browser reports.
+
 ## Virtualization
 
 Virtualization hides models outside the viewport by setting their `Visible` to `false`; a hidden model renders nothing. It is off by default:
