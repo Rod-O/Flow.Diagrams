@@ -43,6 +43,9 @@ public class GroupModel : NodeModel
     /// <summary>The nodes the group wraps, including nested groups.</summary>
     public IReadOnlyList<NodeModel> Children => _children;
 
+    // Joining or leaving a group changes who draws a node, which the canvas only learns from the diagram.
+    internal event Action? MembershipChanged;
+
     /// <summary>
     /// The uniform padding given to the constructor. When the group was created with a <see cref="GroupPadding"/>,
     /// this is its smallest side, rounded; <see cref="PaddingBySide"/> is what sizes the group.
@@ -121,6 +124,9 @@ public class GroupModel : NodeModel
     /// </summary>
     public void Ungroup()
     {
+        if (_children.Count == 0)
+            return;
+
         foreach (var child in Children)
         {
             child.Group = null;
@@ -130,6 +136,7 @@ public class GroupModel : NodeModel
         }
 
         _children.Clear();
+        RedrawChildren();
     }
 
     private void Initialize(IEnumerable<NodeModel> children)
@@ -157,6 +164,8 @@ public class GroupModel : NodeModel
             MarkChanged(ModelChanges.Appearance);
             UpdateDimensions();
         }
+
+        MembershipChanged?.Invoke();
     }
 
     private void OnNodeChanged(NodeModel node) => UpdateDimensions();
