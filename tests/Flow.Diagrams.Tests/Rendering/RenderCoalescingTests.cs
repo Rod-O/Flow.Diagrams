@@ -47,9 +47,12 @@ public class RenderCoalescingTests
     {
         // Arrange
         var (diagram, nodes) = Grid();
+        // A new size makes ports measure themselves again, and each answer is a turn of its own.
+        var node = change == SingleChange.Size
+            ? diagram.Nodes.Add(new NodeModel(new Point(900, 900)) { Size = new Size(100, 60) })
+            : nodes[12];
         using var renderer = new CountingRenderer();
         await renderer.Mount(diagram);
-        var node = nodes[12];
 
         // Act
         var batches = await renderer.CountBatches(() =>
@@ -64,6 +67,47 @@ public class RenderCoalescingTests
 
         // Assert
         batches.Should().Be(1);
+    }
+
+    public enum PortReset { SetSize, SetSizeInABatch, ReinitializeInABatch, SetSizeInAnInputEvent }
+
+    [Theory]
+    [InlineData(PortReset.SetSize)]
+    [InlineData(PortReset.SetSizeInABatch)]
+    [InlineData(PortReset.ReinitializeInABatch)]
+    [InlineData(PortReset.SetSizeInAnInputEvent)]
+    public async Task Ports_ShouldBeMeasuredAfterTheNewLayoutIsRendered(PortReset reset)
+    {
+        // Arrange
+        var (diagram, nodes) = Grid();
+        var node = nodes[12];
+        diagram.PointerMove += (_, _) => node.SetSize(new Size(150, 90));
+        using var renderer = new CountingRenderer();
+        await renderer.Mount(diagram);
+        renderer.Log.Clear();
+
+        // Act
+        await renderer.CountBatches(() =>
+        {
+            switch (reset)
+            {
+                case PortReset.SetSize: node.SetSize(new Size(150, 90)); break;
+                case PortReset.SetSizeInABatch: diagram.Batch(() => node.SetSize(new Size(150, 90))); break;
+                case PortReset.ReinitializeInABatch:
+                    diagram.Batch(() =>
+                    {
+                        node.SetPosition(450, 450);
+                        node.ReinitializePorts();
+                    });
+                    break;
+                case PortReset.SetSizeInAnInputEvent: diagram.TriggerPointerMove(null, Pointer()); break;
+            }
+        });
+
+        // Assert
+        renderer.Log.First().Should().Be("render");
+        renderer.Log.Count(entry => entry == "measure").Should().Be(node.Ports.Count);
+        node.Ports.Should().OnlyContain(port => port.Initialized);
     }
 
     [Fact]

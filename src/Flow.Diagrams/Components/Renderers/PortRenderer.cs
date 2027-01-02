@@ -198,6 +198,12 @@ public class PortRenderer : ComponentBase, IDisposable
             _shouldRender = true;
             RequestRender();
         }
+        else if (Renders != null && BlazorDiagram.Changes.IsSettling)
+        {
+            // The page still shows the layout from before this turn: OnAfterRenderAsync measures the new one.
+            _shouldRender = true;
+            RequestRender();
+        }
         else
         {
             await UpdateDimensions();

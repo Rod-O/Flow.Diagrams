@@ -95,10 +95,13 @@ widget and 1000 nodes of 4 ports each:
 |---|---:|---:|
 | Set one title | 2 / 3 | 1 / 4 |
 | Move one node | 12 / 19 | 1 / 20 |
-| Resize one node | 18 / 31 | 1 / 20 |
+| Resize one node | 18 / 31 | 2 / 24 |
 | Retitle 500 nodes in `Batch` | 1002 / 1502 | 1 / 1004 |
 | Move 20 nodes in `Batch` | 181 / 260 | 1 / 242 |
 | Remove 500 nodes in `Batch` | 36 / 36 | 1 / 38 |
+
+A new size makes the node's ports measure themselves again once it is drawn. Here the four answers come at once and share
+the second batch; a browser may return them separately, with a batch for each.
 
 Removing 500 nodes is slower the first time it runs in a process (71-84 ms against 41-70 ms, five runs each). Repeated in
 one process the two are not distinguishable (medians of 17-30 ms on both sides).

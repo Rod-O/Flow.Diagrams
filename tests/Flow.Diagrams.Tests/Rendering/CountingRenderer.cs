@@ -15,21 +15,29 @@ internal sealed class CountingRenderer : Renderer
 {
     private readonly RecordingActivator _activator;
 
-    public CountingRenderer() : this(new RecordingActivator())
+    public CountingRenderer() : this(new RecordingActivator(), new InertJSRuntime())
     {
     }
 
-    private CountingRenderer(RecordingActivator activator) : base(
+    private CountingRenderer(RecordingActivator activator, InertJSRuntime js) : base(
         new ServiceCollection()
-            .AddSingleton<IJSRuntime, InertJSRuntime>()
+            .AddSingleton<IJSRuntime>(js)
             .AddSingleton<IComponentActivator>(activator)
             .BuildServiceProvider(),
         NullLoggerFactory.Instance)
     {
         _activator = activator;
+        js.Invoked += identifier =>
+        {
+            if (identifier == "FlowDiagrams.getBoundingClientRect")
+                Log.Add("measure");
+        };
     }
 
     public int Batches { get; private set; }
+
+    /// <summary>"render" for each batch and "measure" for each element measured, in the order they reached the browser.</summary>
+    public List<string> Log { get; } = new();
 
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
 
@@ -60,6 +68,7 @@ internal sealed class CountingRenderer : Renderer
     protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
     {
         Batches++;
+        Log.Add("render");
         return Task.CompletedTask;
     }
 

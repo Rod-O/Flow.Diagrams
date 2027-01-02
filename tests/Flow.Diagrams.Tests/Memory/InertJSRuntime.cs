@@ -11,9 +11,12 @@ namespace Flow.Diagrams.Tests.Memory;
 /// </summary>
 internal sealed class InertJSRuntime : JSRuntime
 {
+    public event Action<string>? Invoked;
+
     protected override void BeginInvokeJS(long taskId, string identifier, string? argsJson, JSCallResultType resultType,
         long targetInstanceId)
     {
+        Invoked?.Invoke(identifier);
         var result = identifier == "FlowDiagrams.getBoundingClientRect"
             ? """{"left":0,"top":0,"right":800,"bottom":600}"""
             : "null";
