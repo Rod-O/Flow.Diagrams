@@ -1,0 +1,1 @@
+- `NavigatorWidget` computes the bounds of the miniature once per render, not once for every node that changed, so moving many nodes at once no longer costs it a pass over the whole diagram for each.

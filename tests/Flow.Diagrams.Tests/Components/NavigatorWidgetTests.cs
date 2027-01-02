@@ -80,4 +80,21 @@ public class NavigatorWidgetTests
         cut.Find("svg").GetAttribute("viewBox").Should().NotBe("0 0 0 0");
         cut.Find("rect.navigator-current-view").GetAttribute("width").Should().Be("800");
     }
+
+    [Fact]
+    public async Task NavigatorWidget_ShouldNotRender_BeforeTheCanvasIsMeasured()
+    {
+        // Arrange
+        using var ctx = new BunitContext();
+        var diagram = new BlazorDiagram();
+        var node = diagram.Nodes.Add(new NodeModel(new Point(10, 10)) { Size = new Size(50, 50) });
+        var cut = ctx.Render<NavigatorWidget>(parameters => parameters.AddCascadingValue(diagram));
+        var before = cut.RenderCount;
+
+        // Act
+        await cut.InvokeAsync(() => node.Title = "x");
+
+        // Assert
+        cut.RenderCount.Should().Be(before);
+    }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Linq;
 using Flow.Diagrams.Core.Extensions;
 using Flow.Diagrams.Core.Geometry;
@@ -50,6 +51,11 @@ public partial class NavigatorWidget : IDisposable
     /// <summary>Inline CSS for the root <c>svg</c> element, for positioning the widget over the canvas.</summary>
     [Parameter] public string? Style { get; set; }
 
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
+
+    /// <summary>How many times the bounds of the miniature have been computed.</summary>
+    internal int ViewUpdates { get; private set; }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -82,9 +88,6 @@ public partial class NavigatorWidget : IDisposable
             group.Changed += OnNodeChanged;
     }
 
-    /// <summary>Recomputes the miniature, so it is drawn on the first render when the canvas is already measured, and follows new sizes.</summary>
-    protected override void OnParametersSet() => UpdateView();
-
     private void OnNodeAdded(NodeModel node) => node.Changed += OnNodeChanged;
 
     private void OnNodeRemoved(NodeModel node) => node.Changed -= OnNodeChanged;
@@ -93,21 +96,26 @@ public partial class NavigatorWidget : IDisposable
 
     private void OnNodeChanged(Model _) => Refresh();
 
+    private bool CanDraw => BlazorDiagram.Container != null && Width > 0 && Height > 0;
+
     private void Refresh()
     {
-        if (UpdateView())
+        if (CanDraw && Renders?.TryAdd(this, StateHasChanged) != true)
             InvokeAsync(StateHasChanged);
     }
 
-    private bool UpdateView()
+    // Called by the markup, so the bounds are computed once per render however many models changed.
+    private void UpdateView()
     {
-        if (BlazorDiagram.Container == null || Width <= 0 || Height <= 0)
-            return false;
+        if (!CanDraw)
+            return;
 
+        ViewUpdates++;
+        var container = BlazorDiagram.Container!;
         _vX = -BlazorDiagram.Pan.X / BlazorDiagram.Zoom;
         _vY = -BlazorDiagram.Pan.Y / BlazorDiagram.Zoom;
-        _vWidth = BlazorDiagram.Container.Width / BlazorDiagram.Zoom;
-        _vHeight = BlazorDiagram.Container.Height / BlazorDiagram.Zoom;
+        _vWidth = container.Width / BlazorDiagram.Zoom;
+        _vHeight = container.Height / BlazorDiagram.Zoom;
 
         var minX = _vX;
         var minY = _vY;
@@ -138,7 +146,6 @@ public partial class NavigatorWidget : IDisposable
         _y = minY - (viewHeight - height) / 2 - _scaledMargin;
         _width = viewWidth + _scaledMargin * 2;
         _height = viewHeight + _scaledMargin * 2;
-        return true;
     }
 
     private RenderFragment GetNodeRenderFragment(NodeModel node)

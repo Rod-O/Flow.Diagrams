@@ -1,3 +1,4 @@
+using Flow.Diagrams.Components.Rendering;
 using Flow.Diagrams.Core;
 using System;
 using System.Threading.Tasks;
@@ -25,6 +26,8 @@ public partial class ControlsLayerRenderer : IDisposable
     /// <summary>Whether this instance draws the controls of SVG models (<c>true</c>) or of HTML models (<c>false</c>); see <see cref="Extensions.ModelExtensions.IsSvg"/>.</summary>
     [Parameter] public bool Svg { get; set; }
 
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -46,7 +49,8 @@ public partial class ControlsLayerRenderer : IDisposable
             return;
 
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private RenderFragment RenderControl(Model model, Control control, Point position, bool svg)

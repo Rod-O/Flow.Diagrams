@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Flow.Diagrams.Components.Rendering;
+using System.Text;
 using Flow.Diagrams.Core.Extensions;
 using Flow.Diagrams.Core.Geometry;
 using Flow.Diagrams.Core.Models;
@@ -37,6 +38,8 @@ public class NodeRenderer : ComponentBase, IDisposable
     [CascadingParameter] private SvgExportCanvas? ExportCanvas { get; set; }
 
     private bool ObservesResizes => !Node.ControlledSize && ExportCanvas == null;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -189,7 +192,13 @@ public class NodeRenderer : ComponentBase, IDisposable
     private void ReRender()
     {
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private void OnPointerDown(PointerEventArgs e)

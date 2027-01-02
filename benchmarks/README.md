@@ -22,6 +22,7 @@ port on each side, each node linked to its right neighbour, and two crossing dia
 |---|---|
 | `BuildBenchmarks` | `new BlazorDiagram()` (default behaviors), then adding the nodes and links, routed by the defaults |
 | `ObstacleRouterBenchmarks` | `ObstacleRouter.RouteAll` (two re-route passes) |
+| `RenderBatchBenchmarks` | with the canvas and its widgets mounted, one `Batch`: retitling half the nodes, or moving twenty by 7 |
 | `OrthogonalRouterBenchmarks` | `OrthogonalRouter.GetRoute` for every link |
 | `LinkHalosBenchmarks` | moving the middle node by 10 with `LinkHalosBehavior` and straight links |
 | `LinkHalosRegisterBenchmarks` | `new LinkHalosBehavior(diagram)` on the grid with its straight links already added |
@@ -72,3 +73,35 @@ What the numbers say:
   node, which is linear in the diagram for each of the about 8 500 routes at 1000 nodes. Sharing that work across one
   `RouteAll` pass is the next step if it is needed.
 - An export disposes one node renderer per node, and each calls `FlowDiagrams.unobserve` on the app's `IJSRuntime`.
+
+## Render batches
+
+Before (`518dae2`) and after one render batch per turn. Intel Core i9-9880H 2.30 GHz, macOS 26.7.5, .NET SDK 11.0.100,
+runtime 11.0.0, BenchmarkDotNet 0.15.8, `--job short --inProcess` (without `--inProcess` this version of
+BenchmarkDotNet stops on a .NET 11 host). The two runs were made one after the other on a busy machine (load average
+about 11 on 16 threads), so the error bars are wide. Time is up to the render batch; no browser applies it.
+
+| Benchmark | Nodes | Before mean (error) | After mean (error) | Before alloc | After alloc |
+|---|---:|---:|---:|---:|---:|
+| RetitleHalf | 200 | 39.2 ms (72.2 ms) | 2.12 ms (7.02 ms) | 7.07 MB | 178 KB |
+| MoveTwenty | 200 | 9.90 ms (6.07 ms) | 2.48 ms (2.64 ms) | 1.79 MB | 431 KB |
+| RetitleHalf | 1000 | 1,074 ms (3,173 ms) | 9.60 ms (18.9 ms) | 169 MB | 869 KB |
+| MoveTwenty | 1000 | 57.2 ms (69.4 ms) | 6.33 ms (1.46 ms) | 7.43 MB | 720 KB |
+
+Render batches and updated components for changes made outside a Blazor event, on the canvas with every built-in
+widget and 1000 nodes of 4 ports each:
+
+| Change | Before | After |
+|---|---:|---:|
+| Set one title | 2 / 3 | 1 / 4 |
+| Move one node | 12 / 19 | 1 / 20 |
+| Resize one node | 18 / 31 | 2 / 24 |
+| Retitle 500 nodes in `Batch` | 1002 / 1502 | 1 / 1004 |
+| Move 20 nodes in `Batch` | 181 / 260 | 1 / 242 |
+| Remove 500 nodes in `Batch` | 36 / 36 | 1 / 38 |
+
+A new size makes the node's ports measure themselves again once it is drawn. Here the four answers come at once and share
+the second batch; a browser may return them separately, with a batch for each.
+
+Removing 500 nodes is slower the first time it runs in a process (71-84 ms against 41-70 ms, five runs each). Repeated in
+one process the two are not distinguishable (medians of 17-30 ms on both sides).

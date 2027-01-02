@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Flow.Diagrams.Core.Geometry;
@@ -36,6 +37,8 @@ public class PortRenderer : ComponentBase, IDisposable
     [Parameter] public string? Style { get; set; }
     /// <summary>The port's visible content.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -121,7 +124,13 @@ public class PortRenderer : ComponentBase, IDisposable
     {
         BlazorDiagram.ContainerChanged -= OnContainerChanged;
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private PortModel? FindPortOn(double clientX, double clientY)
@@ -187,7 +196,13 @@ public class PortRenderer : ComponentBase, IDisposable
         if (Port.Initialized)
         {
             _shouldRender = true;
-            await InvokeAsync(StateHasChanged);
+            RequestRender();
+        }
+        else if (Renders != null && BlazorDiagram.Changes.IsSettling)
+        {
+            // The page still shows the layout from before this turn: OnAfterRenderAsync measures the new one.
+            _shouldRender = true;
+            RequestRender();
         }
         else
         {

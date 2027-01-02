@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Text;
 using Flow.Diagrams.Core.Geometry;
 using Flow.Diagrams.Core.Models;
@@ -28,6 +29,8 @@ public class GroupRenderer : ComponentBase, IDisposable
 
     /// <summary>The group to draw; required.</summary>
     [Parameter] public GroupModel Group { get; set; } = null!;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -83,7 +86,13 @@ public class GroupRenderer : ComponentBase, IDisposable
     private void OnGroupChanged(Model _)
     {
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private static string GenerateStyle(double top, double left, double width, double height)

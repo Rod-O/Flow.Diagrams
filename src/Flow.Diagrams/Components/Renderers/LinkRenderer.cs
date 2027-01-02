@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Text;
 using Flow.Diagrams.Core;
 using Flow.Diagrams.Core.Extensions;
@@ -25,6 +26,8 @@ public class LinkRenderer : ComponentBase, IDisposable
 
     /// <summary>The link to draw; required.</summary>
     [Parameter] public BaseLinkModel Link { get; set; } = null!;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -101,7 +104,13 @@ public class LinkRenderer : ComponentBase, IDisposable
     private void OnLinkChanged(Model _)
     {
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private void OnPointerDown(PointerEventArgs e)

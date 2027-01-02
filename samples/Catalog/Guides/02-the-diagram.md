@@ -80,7 +80,7 @@ Two node events are easy to confuse: `Moved` fires once when a drag that moved t
 
 ## Refresh and Batch
 
-Models track their own changes: setting a property redraws the model and what depends on it, and the diagram collects those changes and flushes them once. `Batch` runs an action with the flush suspended and flushes once at the end, also when the action throws; an inner batch leaves the flush to the outer one. Outside a batch, a change flushes at once.
+Models track their own changes: setting a property redraws the model and what depends on it, and the diagram collects those changes and flushes them once. `Batch` runs an action with the flush suspended and flushes once at the end, also when the action throws; an inner batch leaves the flush to the outer one. Outside a batch, a change flushes at once. `Batch` raises `Diagram.Changed` after the models' `Changed`; inside an input event or a `Changed` handler that means when the event or the handler's flush ends, once however many batches ran. Adding and removing models runs a batch of its own, so the same applies to them.
 
 {{source diagram-options DiagramOptions.razor batch}}
 
