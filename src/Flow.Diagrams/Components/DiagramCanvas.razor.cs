@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Threading.Tasks;
 using Flow.Diagrams.Core.Geometry;
 using Flow.Diagrams.Extensions;
@@ -18,6 +19,7 @@ public partial class DiagramCanvas : IAsyncDisposable
 {
     private DotNetObjectReference<DiagramCanvas>? _reference;
     private bool _shouldRender;
+    private RenderQueue _renders = null!;
 
     /// <summary>The canvas's root element, which is measured and observed for size changes.</summary>
     protected ElementReference elementReference;
@@ -46,6 +48,7 @@ public partial class DiagramCanvas : IAsyncDisposable
         try
         {
             BlazorDiagram.Changed -= OnDiagramChanged;
+            _renders.Dispose();
 
             if (_reference == null)
                 return;
@@ -75,6 +78,7 @@ public partial class DiagramCanvas : IAsyncDisposable
 
         _reference = DotNetObjectReference.Create(this);
         BlazorDiagram.Changed += OnDiagramChanged;
+        _renders = new RenderQueue(BlazorDiagram);
     }
 
     /// <summary>On the first render, measures the canvas and starts observing its size.</summary>
@@ -138,9 +142,19 @@ public partial class DiagramCanvas : IAsyncDisposable
         BlazorDiagram.TriggerWheel(e.ToCore());
     }
 
+    // From C#: Razor markup does not resolve internal components.
+    private RenderFragment RenderRunner => builder =>
+    {
+        builder.OpenComponent<RenderQueueRunner>(0);
+        builder.AddAttribute(1, nameof(RenderQueueRunner.Queue), _renders);
+        builder.CloseComponent();
+    };
+
     private void OnDiagramChanged()
     {
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        // First, so a model removed in this turn is disposed before its queued render comes up.
+        if (!_renders.TryAdd(this, StateHasChanged, first: true))
+            InvokeAsync(StateHasChanged);
     }
 }

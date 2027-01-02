@@ -1,4 +1,5 @@
-﻿using Flow.Diagrams.Core.Models.Base;
+﻿using Flow.Diagrams.Components.Rendering;
+using Flow.Diagrams.Core.Models.Base;
 using Flow.Diagrams.Core.Models;
 using Microsoft.AspNetCore.Components;
 using System;
@@ -27,6 +28,8 @@ public class LinkVertexRenderer : ComponentBase, IDisposable
     [Parameter] public string? SelectedColor { get; set; }
 
     private string? ColorToUse => Vertex.Selected ? SelectedColor : Color;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -85,7 +88,13 @@ public class LinkVertexRenderer : ComponentBase, IDisposable
     private void OnVertexChanged(Model _)
     {
         _shouldRender = true;
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     private void OnPointerDown(PointerEventArgs e)

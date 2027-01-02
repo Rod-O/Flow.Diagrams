@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using Flow.Diagrams.Core.Extensions;
 using Flow.Diagrams.Core.Geometry;
 using Flow.Diagrams.Core.Models;
@@ -23,6 +24,8 @@ public class LinkLabelRenderer : ComponentBase, IDisposable
     [Parameter] public LinkLabelModel Label { get; set; } = null!;
     /// <summary>The link's full path, which the label's position is measured along; required.</summary>
     [Parameter] public SvgPath Path { get; set; } = null!;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -72,7 +75,13 @@ public class LinkLabelRenderer : ComponentBase, IDisposable
 
     private void OnLabelChanged(Model _)
     {
-        InvokeAsync(StateHasChanged);
+        RequestRender();
+    }
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
     }
 
     /// <summary>Where <paramref name="label"/> is drawn along <paramref name="path"/>, its <c>Offset</c> included.</summary>

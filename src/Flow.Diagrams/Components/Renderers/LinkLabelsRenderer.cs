@@ -1,3 +1,4 @@
+using Flow.Diagrams.Components.Rendering;
 using Flow.Diagrams.Core.Models.Base;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -13,6 +14,8 @@ public class LinkLabelsRenderer : ComponentBase, IDisposable
 {
     /// <summary>The link whose labels are drawn; required.</summary>
     [Parameter] public BaseLinkModel Link { get; set; } = null!;
+
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -50,5 +53,11 @@ public class LinkLabelsRenderer : ComponentBase, IDisposable
 
     private void OnLinkChanged(Model model, ModelChanges changes) => OnLinkChanged(model);
 
-    private void OnLinkChanged(Core.Models.Base.Model _) => InvokeAsync(StateHasChanged);
+    private void OnLinkChanged(Core.Models.Base.Model _) => RequestRender();
+
+    private void RequestRender()
+    {
+        if (Renders?.TryAdd(this, StateHasChanged) != true)
+            InvokeAsync(StateHasChanged);
+    }
 }

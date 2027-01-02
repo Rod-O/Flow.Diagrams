@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Flow.Diagrams.Components.Rendering;
+using System;
 using System.Linq;
 using Flow.Diagrams.Core.Extensions;
 using Flow.Diagrams.Core.Geometry;
@@ -50,6 +51,8 @@ public partial class NavigatorWidget : IDisposable
     /// <summary>Inline CSS for the root <c>svg</c> element, for positioning the widget over the canvas.</summary>
     [Parameter] public string? Style { get; set; }
 
+    [CascadingParameter] private RenderQueue? Renders { get; set; }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -95,7 +98,7 @@ public partial class NavigatorWidget : IDisposable
 
     private void Refresh()
     {
-        if (UpdateView())
+        if (UpdateView() && Renders?.TryAdd(this, StateHasChanged) != true)
             InvokeAsync(StateHasChanged);
     }
 
