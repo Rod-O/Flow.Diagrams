@@ -19,6 +19,7 @@ public partial class DiagramCanvas : IAsyncDisposable
 {
     private DotNetObjectReference<DiagramCanvas>? _reference;
     private bool _shouldRender;
+    private bool _releaseHeard;
     private RenderQueue _renders = null!;
 
     /// <summary>The canvas's root element, which is measured and observed for size changes.</summary>
@@ -48,6 +49,7 @@ public partial class DiagramCanvas : IAsyncDisposable
         try
         {
             BlazorDiagram.Changed -= OnDiagramChanged;
+            BlazorDiagram.PointerUp -= OnDiagramPointerUp;
             _renders.Dispose();
 
             if (_reference == null)
@@ -78,6 +80,7 @@ public partial class DiagramCanvas : IAsyncDisposable
 
         _reference = DotNetObjectReference.Create(this);
         BlazorDiagram.Changed += OnDiagramChanged;
+        BlazorDiagram.PointerUp += OnDiagramPointerUp;
         _renders = new RenderQueue(BlazorDiagram);
     }
 
@@ -106,6 +109,30 @@ public partial class DiagramCanvas : IAsyncDisposable
     public void OnResize(Rectangle rect)
     {
         BlazorDiagram.SetContainer(rect);
+    }
+
+    /// <summary>Called from JavaScript when a pointer is pressed anywhere on the canvas.</summary>
+    [JSInvokable]
+    public void OnPointerPressed()
+    {
+        _releaseHeard = false;
+    }
+
+    /// <summary>
+    /// Called from JavaScript when a pointer pressed on the canvas was released, cancelled or lost after moving or outside
+    /// the canvas. Unless an element already reported it, raises <see cref="Core.Diagram.PointerUp"/> with no model, which
+    /// ends the drag in progress.
+    /// </summary>
+    [JSInvokable]
+    public void OnPointerReleased(PointerEventArgs e)
+    {
+        if (!_releaseHeard)
+            BlazorDiagram.TriggerPointerUp(null, e.ToCore());
+    }
+
+    private void OnDiagramPointerUp(Core.Models.Base.Model? model, Core.Events.PointerEventArgs e)
+    {
+        _releaseHeard = true;
     }
 
     /// <summary>Renders only after the diagram has raised <c>Changed</c>; any other cause of a render pass is skipped.</summary>
