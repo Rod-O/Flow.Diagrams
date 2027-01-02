@@ -426,6 +426,161 @@ public class ChangeTrackerTests
         raised.Should().Equal(ModelChanges.Appearance, ModelChanges.Appearance);
     }
 
+    [Fact]
+    public void Batch_ShouldSettleOnce_AfterTheModelsAndTheDiagram()
+    {
+        // Arrange
+        var (diagram, node) = CreateNode();
+        var events = RecordSettling(diagram, (node, "node"));
+
+        // Act
+        diagram.Batch(() =>
+        {
+            node.Title = "a";
+            node.Title = "b";
+        });
+
+        // Assert
+        events.Should().Equal("node", "diagram", "settled");
+    }
+
+    [Fact]
+    public void AChangeOutsideABatch_ShouldSettleOnce()
+    {
+        // Arrange
+        var (diagram, node) = CreateNode();
+        var events = RecordSettling(diagram, (node, "node"));
+
+        // Act
+        node.Title = "a";
+
+        // Assert
+        events.Should().Equal("node", "settled");
+    }
+
+    [Fact]
+    public void ABatchInsideAnInputEvent_ShouldRaiseDiagramChangedOnceAfterTheModels()
+    {
+        // Arrange
+        var (diagram, node) = CreateNode();
+        diagram.PointerDown += (_, _) =>
+        {
+            diagram.Batch(() => node.Title = "a");
+            diagram.Batch(() => node.Title = "b");
+        };
+        var events = RecordSettling(diagram, (node, "node"));
+
+        // Act
+        diagram.TriggerPointerDown(null, Pointer(0, 0));
+
+        // Assert
+        events.Should().Equal("node", "diagram", "settled");
+    }
+
+    [Fact]
+    public void ABatchInsideAChangedHandler_ShouldRaiseDiagramChangedAfterTheFlush()
+    {
+        // Arrange
+        var (diagram, a) = CreateNode();
+        var b = diagram.Nodes.Add(new NodeModel(new Point(200, 0)));
+        var ran = false;
+        a.Changed += (_, _) =>
+        {
+            if (ran)
+                return;
+
+            ran = true;
+            diagram.Batch(() => b.Title = "b");
+        };
+        var events = RecordSettling(diagram, (a, "a"), (b, "b"));
+
+        // Act
+        a.Title = "a";
+
+        // Assert
+        events.Should().Equal("a", "b", "diagram", "settled");
+    }
+
+    [Fact]
+    public void AnEmptyBatchInsideAnInputEvent_ShouldStillRaiseDiagramChanged()
+    {
+        // Arrange
+        var (diagram, _) = CreateNode();
+        diagram.PointerDown += (_, _) => diagram.Batch(() => { });
+        var events = RecordSettling(diagram);
+
+        // Act
+        diagram.TriggerPointerDown(null, Pointer(0, 0));
+
+        // Assert
+        events.Should().Equal("diagram", "settled");
+    }
+
+    [Fact]
+    public void AThrowingBatch_ShouldSettleAndLeaveTheTrackerIdle()
+    {
+        // Arrange
+        var (diagram, node) = CreateNode();
+        var events = RecordSettling(diagram, (node, "node"));
+
+        // Act
+        var act = () => diagram.Batch(() =>
+        {
+            node.Title = "a";
+            throw new InvalidOperationException("action");
+        });
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>().WithMessage("action");
+        events.Should().Equal("node", "diagram", "settled");
+        diagram.Changes.IsSettling.Should().BeFalse();
+        events.Clear();
+        node.Title = "b";
+        events.Should().Equal("node", "settled");
+    }
+
+    [Fact]
+    public void AThrowingChangedHandler_ShouldStillSettle()
+    {
+        // Arrange
+        var (diagram, node) = CreateNode();
+        var events = RecordSettling(diagram, (node, "node"));
+        var throws = true;
+        node.Changed += (_, _) =>
+        {
+            if (throws)
+                throw new InvalidOperationException("handler");
+        };
+
+        // Act
+        var act = () => node.Title = "a";
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>().WithMessage("handler");
+        events.Should().Equal("node", "settled");
+        diagram.Changes.IsSettling.Should().BeFalse();
+        events.Clear();
+        throws = false;
+        node.Title = "b";
+        events.Should().Equal("node", "settled");
+    }
+
+    private static (TestDiagram Diagram, NodeModel Node) CreateNode()
+    {
+        var diagram = new TestDiagram();
+        return (diagram, diagram.Nodes.Add(new NodeModel(new Point(0, 0))));
+    }
+
+    private static List<string> RecordSettling(TestDiagram diagram, params (Model Model, string Name)[] models)
+    {
+        var events = new List<string>();
+        foreach (var (model, name) in models)
+            model.Changed += (_, _) => events.Add(name);
+        diagram.Changed += () => events.Add("diagram");
+        diagram.Changes.Settled += () => events.Add("settled");
+        return events;
+    }
+
     private static Flow.Diagrams.Core.Events.PointerEventArgs Pointer(double x, double y) =>
         new(x, y, 0, 0, false, false, false, 0, 0, 0, 0, 0, 0, string.Empty, true);
 

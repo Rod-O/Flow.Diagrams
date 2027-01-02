@@ -24,11 +24,38 @@ internal sealed class ChangeTracker
     private Phase _phase;
     private Model? _updating;
     private int _depth;
+    private int _holds;
 
     private enum Phase { Idle, NodeGeometry, LinkGeometry, Raise }
 
     /// <summary>Whether a flush is running; marks made meanwhile are raised in a further pass of the same flush.</summary>
     public bool IsFlushing { get; private set; }
+
+    /// <summary>Whether marks made now wait for a flush: a suspension is open or a flush is running.</summary>
+    public bool IsDeferring => _depth > 0 || IsFlushing;
+
+    /// <summary>Whether a turn is still open: <see cref="IsDeferring"/>, a hold, or <see cref="Flushed"/> being raised.</summary>
+    public bool IsSettling => IsDeferring || _holds > 0;
+
+    /// <summary>
+    /// Raised after each flush that no suspension encloses, also when it threw or had nothing to raise, while
+    /// <see cref="IsSettling"/> is still <c>true</c>.
+    /// </summary>
+    public event Action? Flushed;
+
+    /// <summary>Raised when <see cref="IsSettling"/> returns to <c>false</c>, also after a handler threw.</summary>
+    public event Action? Settled;
+
+    /// <summary>Keeps the turn open, without deferring marks, until the matching <see cref="Release"/>; holds nest.</summary>
+    public void Hold() => _holds++;
+
+    /// <summary>Ends a <see cref="Hold"/>.</summary>
+    public void Release()
+    {
+        _holds--;
+        if (!IsSettling)
+            Settled?.Invoke();
+    }
 
     /// <summary>
     /// Adds <paramref name="changes"/> to what is pending for <paramref name="model"/>; the first geometry mark of a
@@ -93,6 +120,26 @@ internal sealed class ChangeTracker
     }
 
     private void Flush()
+    {
+        Hold();
+        try
+        {
+            try
+            {
+                RunPasses();
+            }
+            finally
+            {
+                Flushed?.Invoke();
+            }
+        }
+        finally
+        {
+            Release();
+        }
+    }
+
+    private void RunPasses()
     {
         IsFlushing = true;
         _firstFailure = null;

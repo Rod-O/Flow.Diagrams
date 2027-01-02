@@ -26,6 +26,7 @@ public abstract class Diagram
 {
     private readonly Dictionary<Type, Behavior> _behaviors;
     private readonly List<SelectableModel> _orderedSelectables;
+    private bool _refreshDue;
 
     /// <summary>
     /// Raised when a pointer button goes down; the argument is the model under the pointer, or <c>null</c> on the
@@ -95,6 +96,7 @@ public abstract class Diagram
         Links = new LinkLayer(this);
         Groups = new GroupLayer(this);
         Controls = new ControlsLayer();
+        Changes.Flushed += RefreshIfDue;
 
         Nodes.Added += OnSelectableAdded;
         Links.Added += OnSelectableAdded;
@@ -174,8 +176,9 @@ public abstract class Diagram
 
     /// <summary>
     /// Runs <paramref name="action"/> with refreshes suspended and model changes deferred, then raises each changed
-    /// model's <see cref="Model.Changed"/> once and calls <see cref="Refresh"/> once. Inside an outer batch it only
-    /// runs the action and leaves both to the outer batch. While <see cref="SuspendRefresh"/> was set by hand it also
+    /// model's <see cref="Model.Changed"/> once and calls <see cref="Refresh"/> once. Inside an input event or a
+    /// <see cref="Model.Changed"/> handler the models are raised when that ends, and the refresh follows them. Inside
+    /// an outer batch it only runs the action and leaves both to the outer batch. While <see cref="SuspendRefresh"/> was set by hand it also
     /// only runs the action, and does not defer model changes: outside an input event each flushes as it is made. If
     /// the action throws, the models are still raised, refreshes restored and the diagram refreshed (whatever the
     /// action changed before throwing is drawn), then the action's exception propagates; an exception from a model's
@@ -192,6 +195,7 @@ public abstract class Diagram
         }
 
         SuspendRefresh = true;
+        Changes.Hold();
         var suspension = Changes.Suspend();
         try
         {
@@ -210,8 +214,28 @@ public abstract class Diagram
         finally
         {
             SuspendRefresh = false;
-            Refresh();
+            try
+            {
+                // The models are not raised yet when an outer suspension or flush is open.
+                if (Changes.IsDeferring)
+                    _refreshDue = true;
+                else
+                    Refresh();
+            }
+            finally
+            {
+                Changes.Release();
+            }
         }
+    }
+
+    private void RefreshIfDue()
+    {
+        if (!_refreshDue)
+            return;
+
+        _refreshDue = false;
+        Refresh();
     }
 
     #region Selection
